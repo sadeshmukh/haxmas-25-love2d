@@ -5,8 +5,16 @@ local player = {
     width = 1,
     height = 1,
     velocityY = 0,
-    isJumping = false
+    isJumping = false,
+    hitbox = {
+        width = 0.8,
+        height = 0.8,
+        offsetX = 0.1,
+        offsetY = 0.1
+    }
 }
+
+local showBoxes = false
 
 local ground = { y = 0, height = 40 }
 local obstacles = {}
@@ -43,7 +51,13 @@ function spawnObstacle()
     local obstacle = {
         x = love.graphics.getWidth(),
         width = 30,
-        height = 50
+        height = 50,
+        hitbox = {
+            width = 0.6,
+            height = 0.8,
+            offsetX = 0.2,
+            offsetY = 0.1
+        }
     }
     obstacle.y = ground.y - obstacle.height + 1
     table.insert(obstacles, obstacle)
@@ -54,6 +68,24 @@ function checkCollision(a, b)
            a.x + a.width > b.x and
            a.y < b.y + b.height and
            a.y + a.height > b.y
+end
+
+function checkObstacleCollision(player, obstacle)
+    local pbox = {
+        x = player.x + player.hitbox.offsetX * player.width,
+        y = player.y + player.hitbox.offsetY * player.height,
+        width = player.hitbox.width * player.width,
+        height = player.hitbox.height * player.height
+    }
+    
+    local obox = {
+        x = obstacle.x + obstacle.hitbox.offsetX * obstacle.width,
+        y = obstacle.y + obstacle.hitbox.offsetY * obstacle.height,
+        width = obstacle.hitbox.width * obstacle.width,
+        height = obstacle.hitbox.height * obstacle.height
+    }
+    
+    return checkCollision(pbox, obox)
 end
 
 function love.update(dt)
@@ -88,7 +120,7 @@ function love.update(dt)
             table.remove(obstacles, i)
         end
         
-        if checkCollision(player, obs) then
+        if checkObstacleCollision(player, obs) then
             gameOver = true
             if score > highScore then
                 highScore = score
@@ -106,10 +138,29 @@ function love.draw()
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(images.dino, player.x, player.y, 0, dinoScale, dinoScale)
     
+    if showBoxes then
+        love.graphics.setColor(1, 0, 0)
+        love.graphics.rectangle("line",
+            player.x + player.hitbox.offsetX * player.width,
+            player.y + player.hitbox.offsetY * player.height,
+            player.hitbox.width * player.width,
+            player.hitbox.height * player.height)
+        love.graphics.setColor(1, 1, 1)
+    end
+
     for _, obs in ipairs(obstacles) do
         love.graphics.draw(images.cactus, obs.x, obs.y, 0,
             obs.width / images.cactus:getWidth(),
             obs.height / images.cactus:getHeight())
+        if showBoxes then
+            love.graphics.setColor(1, 0, 0)
+            love.graphics.rectangle("line",
+                obs.x + obs.hitbox.offsetX * obs.width,
+                obs.y + obs.hitbox.offsetY * obs.height,
+                obs.hitbox.width * obs.width,
+                obs.hitbox.height * obs.height)
+            love.graphics.setColor(1, 1, 1)
+        end
     end
     
     love.graphics.setColor(0, 0, 0)
@@ -134,6 +185,10 @@ function love.keypressed(key)
             player.isJumping = true
             player.velocityY = jumpForce
         end
+    end
+
+    if key == "s" then
+        showBoxes = not showBoxes
     end
     
     if key == "escape" then
