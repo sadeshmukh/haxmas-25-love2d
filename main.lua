@@ -17,6 +17,7 @@ local player = {
 local showBoxes = false
 
 local ground = { y = 0, height = 40 }
+local ceiling = { y = 0, height = 40 }
 local obstacles = {}
 local definitelynotfireballs = {}
 local spawnTimer = 0
@@ -44,6 +45,7 @@ function love.load()
     player.height = targetHeight
     
     ground.y = love.graphics.getHeight() - ground.height
+    ceiling.y = 0
     player.y = ground.y - player.height + 1
     
     love.graphics.setFont(love.graphics.newFont(20))
@@ -119,6 +121,13 @@ function love.update(dt)
     if player.isJumping then
         player.velocityY = player.velocityY + gravity * dt
         player.y = player.y + player.velocityY * dt
+
+        if player.y <= ceiling.y + ceiling.height then
+            player.y = ceiling.y + ceiling.height
+            if player.velocityY < 0 then
+                player.velocityY = 0
+            end
+        end
         
         if player.y >= ground.y - player.height then
             player.y = ground.y - player.height + 1
@@ -167,7 +176,7 @@ function love.update(dt)
         if (fb.x < 0 and fb.velocityX < 0) or (fb.x + fb.width > love.graphics.getWidth() and fb.velocityX > 0) then
             fb.velocityX = -fb.velocityX
         end
-        if (fb.y < 0 and fb.velocityY < 0) or (fb.y + fb.height > love.graphics.getHeight() and fb.velocityY > 0) then
+        if (fb.y < ceiling.y + ceiling.height and fb.velocityY < 0) or (fb.y + fb.height > love.graphics.getHeight() and fb.velocityY > 0) then
             fb.velocityY = -fb.velocityY
         end
         if checkObstacleCollision(player, fb) then
@@ -183,6 +192,7 @@ function love.draw()
     love.graphics.clear(1, 1, 1)
     
     love.graphics.setColor(0, 0, 0)
+    love.graphics.line(0, ceiling.y + ceiling.height, love.graphics.getWidth(), ceiling.y + ceiling.height)
     love.graphics.line(0, ground.y, love.graphics.getWidth(), ground.y)
     
     love.graphics.setColor(1, 1, 1)
