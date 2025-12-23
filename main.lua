@@ -71,8 +71,9 @@ function spawnFireball()
         y = math.random(0, love.graphics.getHeight() / 2),
         width = 20,
         height = 20,
-        velocityX = -200,
+        velocityX = 200,
         velocityY = 100,
+        lifetime = math.random(10, 15),
         rot = 0,
         hitbox = {
             width = 0.8,
@@ -159,6 +160,10 @@ function love.update(dt)
         fb.y = fb.y + fb.velocityY * dt
         fb.rot = fb.rot + 5 * dt
         fb.rot = fb.rot % (2 * math.pi)
+        fb.lifetime = fb.lifetime - dt
+        if fb.lifetime <= 0 then
+            table.remove(definitelynotfireballs, i)
+        end
         if (fb.x < 0 and fb.velocityX < 0) or (fb.x + fb.width > love.graphics.getWidth() and fb.velocityX > 0) then
             fb.velocityX = -fb.velocityX
         end
