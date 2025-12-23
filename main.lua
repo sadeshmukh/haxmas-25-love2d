@@ -94,14 +94,14 @@ function checkCollision(a, b)
            a.y + a.height > b.y
 end
 
-function checkObstacleCollision(player, obstacle)
+function checkFireballCollision(player, obstacle)
     local pbox = {
         x = player.x + player.hitbox.offsetX * player.width,
         y = player.y + player.hitbox.offsetY * player.height,
         width = player.hitbox.width * player.width,
         height = player.hitbox.height * player.height
     }
-    
+
     local obox = {
         x = obstacle.x + obstacle.hitbox.offsetX * obstacle.width,
         y = obstacle.y + obstacle.hitbox.offsetY * obstacle.height,
@@ -110,6 +110,31 @@ function checkObstacleCollision(player, obstacle)
     }
     
     return checkCollision(pbox, obox)
+end
+
+function checkObstacleCollision(player, obstacle)
+    local pbox = {
+        x = player.x + player.hitbox.offsetX * player.width,
+        y = player.y + player.hitbox.offsetY * player.height,
+        width = player.hitbox.width * player.width,
+        height = player.hitbox.height * player.height
+    }
+
+    local obox = {
+        x = obstacle.x + obstacle.hitbox.offsetX * obstacle.width,
+        y = obstacle.y + obstacle.hitbox.offsetY * obstacle.height,
+        width = obstacle.hitbox.width * obstacle.width,
+        height = obstacle.hitbox.height * obstacle.height
+    }
+
+    local topObox = {
+        x = obstacle.x + obstacle.hitbox.offsetX * obstacle.width,
+        y = love.graphics.getHeight() - obstacle.y - obstacle.height + obstacle.hitbox.offsetY * obstacle.height,
+        width = obstacle.hitbox.width * obstacle.width,
+        height = obstacle.hitbox.height * obstacle.height
+    }
+    
+    return checkCollision(pbox, obox) or checkCollision(pbox, topObox)
 end
 
 function love.update(dt)
@@ -179,7 +204,7 @@ function love.update(dt)
         if (fb.y < ceiling.y + ceiling.height and fb.velocityY < 0) or (fb.y + fb.height > love.graphics.getHeight() and fb.velocityY > 0) then
             fb.velocityY = -fb.velocityY
         end
-        if checkObstacleCollision(player, fb) then
+        if checkFireballCollision(player, fb) then
             gameOver = true
             if score > highScore then
                 highScore = score
@@ -196,7 +221,6 @@ function love.draw()
     love.graphics.line(0, ground.y, love.graphics.getWidth(), ground.y)
     
     love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(images.dino, player.x, player.y, 0, dinoScale, dinoScale)
     
     if showBoxes then
         love.graphics.setColor(1, 0, 0)
@@ -212,6 +236,9 @@ function love.draw()
         love.graphics.draw(images.cactus, obs.x, obs.y, 0,
             obs.width / images.cactus:getWidth(),
             obs.height / images.cactus:getHeight())
+        love.graphics.draw(images.cactus, obs.x + obs.width, love.graphics.getHeight() - obs.y, math.pi,
+            obs.width / images.cactus:getWidth(),
+            obs.height / images.cactus:getHeight())
         if showBoxes then
             love.graphics.setColor(1, 0, 0)
             love.graphics.rectangle("line",
@@ -219,14 +246,21 @@ function love.draw()
                 obs.y + obs.hitbox.offsetY * obs.height,
                 obs.hitbox.width * obs.width,
                 obs.hitbox.height * obs.height)
+            love.graphics.rectangle("line",
+                obs.x + obs.hitbox.offsetX * obs.width,
+                love.graphics.getHeight() - obs.y - obs.height + obs.hitbox.offsetY * obs.height,
+                obs.hitbox.width * obs.width,
+                obs.hitbox.height * obs.height)
             love.graphics.setColor(1, 1, 1)
         end
     end
 
     for _, fb in ipairs(definitelynotfireballs) do
-        love.graphics.draw(images.fireball, fb.x, fb.y, fb.rot,
-            fb.width / images.fireball:getWidth(),
-            fb.height / images.fireball:getHeight())
+        local sx = fb.width / images.fireball:getWidth()
+        local sy = fb.height / images.fireball:getHeight()
+        local ox = images.fireball:getWidth() / 2
+        local oy = images.fireball:getHeight() / 2
+        love.graphics.draw(images.fireball, fb.x + fb.width / 2, fb.y + fb.height / 2, fb.rot, sx, sy, ox, oy) 
         if showBoxes then
             love.graphics.setColor(1, 0, 0)
             love.graphics.rectangle("line",
@@ -238,6 +272,9 @@ function love.draw()
         end
     end
     
+    love.graphics.draw(images.dino, player.x, player.y, 0, dinoScale, dinoScale)
+
+
     love.graphics.setColor(0, 0, 0)
     love.graphics.print("Score: " .. math.floor(score), 10, 10)
     love.graphics.print("High Score: " .. math.floor(highScore), 10, 35)
@@ -264,6 +301,12 @@ function love.keypressed(key)
 
     if key == "s" then
         showBoxes = not showBoxes
+    end
+    if key == "down" then
+        -- accel down
+        if player.isJumping then
+            player.velocityY = player.velocityY + 300
+        end
     end
     
     if key == "escape" then
