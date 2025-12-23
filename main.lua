@@ -18,6 +18,7 @@ local showBoxes = false
 
 local ground = { y = 0, height = 40 }
 local obstacles = {}
+local definitelynotfireballs = {}
 local spawnTimer = 0
 local spawnInterval = 1.5
 local gameSpeed = 300
@@ -31,10 +32,11 @@ local images = {}
 local dinoScale = 1
 
 function love.load()
-    love.window.setTitle("Haxmas :3") --change to your games name
+    love.window.setTitle("RUN DINO RUN") 
     
     images.dino = love.graphics.newImage("assets/dino.png")
     images.cactus = love.graphics.newImage("assets/cactus.png")
+    images.fireball = love.graphics.newImage("assets/yay.png")
     
     local targetHeight = 60
     dinoScale = targetHeight / images.dino:getHeight()
@@ -61,6 +63,25 @@ function spawnObstacle()
     }
     obstacle.y = ground.y - obstacle.height + 1
     table.insert(obstacles, obstacle)
+end
+
+function spawnFireball()
+    local fireball = {
+        x = math.random(love.graphics.getWidth() / 2, love.graphics.getWidth()),
+        y = math.random(0, love.graphics.getHeight() / 2),
+        width = 20,
+        height = 20,
+        velocityX = -200,
+        velocityY = 100,
+        rot = 0,
+        hitbox = {
+            width = 0.8,
+            height = 0.8,
+            offsetX = 0.1,
+            offsetY = 0.1
+        }
+    }
+    table.insert(definitelynotfireballs, fireball)
 end
 
 function checkCollision(a, b)
@@ -111,6 +132,9 @@ function love.update(dt)
         spawnInterval = math.random(10, 20) / 10
         spawnObstacle()
     end
+    if math.random() < 0.01 and #definitelynotfireballs < 2 then
+        spawnFireball()
+    end
     
     for i = #obstacles, 1, -1 do
         local obs = obstacles[i]
@@ -121,6 +145,27 @@ function love.update(dt)
         end
         
         if checkObstacleCollision(player, obs) then
+            gameOver = true
+            if score > highScore then
+                highScore = score
+            end
+        end
+    end
+
+    for i = #definitelynotfireballs, 1, -1 do
+        -- over here, we DVD
+        local fb = definitelynotfireballs[i]
+        fb.x = fb.x + fb.velocityX * dt
+        fb.y = fb.y + fb.velocityY * dt
+        fb.rot = fb.rot + 5 * dt
+        fb.rot = fb.rot % (2 * math.pi)
+        if (fb.x < 0 and fb.velocityX < 0) or (fb.x + fb.width > love.graphics.getWidth() and fb.velocityX > 0) then
+            fb.velocityX = -fb.velocityX
+        end
+        if (fb.y < 0 and fb.velocityY < 0) or (fb.y + fb.height > love.graphics.getHeight() and fb.velocityY > 0) then
+            fb.velocityY = -fb.velocityY
+        end
+        if checkObstacleCollision(player, fb) then
             gameOver = true
             if score > highScore then
                 highScore = score
@@ -162,6 +207,21 @@ function love.draw()
             love.graphics.setColor(1, 1, 1)
         end
     end
+
+    for _, fb in ipairs(definitelynotfireballs) do
+        love.graphics.draw(images.fireball, fb.x, fb.y, fb.rot,
+            fb.width / images.fireball:getWidth(),
+            fb.height / images.fireball:getHeight())
+        if showBoxes then
+            love.graphics.setColor(1, 0, 0)
+            love.graphics.rectangle("line",
+                fb.x + fb.hitbox.offsetX * fb.width,
+                fb.y + fb.hitbox.offsetY * fb.height,
+                fb.hitbox.width * fb.width,
+                fb.hitbox.height * fb.height)
+            love.graphics.setColor(1, 1, 1)
+        end
+    end
     
     love.graphics.setColor(0, 0, 0)
     love.graphics.print("Score: " .. math.floor(score), 10, 10)
@@ -181,10 +241,10 @@ function love.keypressed(key)
     if key == "space" or key == "up" then
         if gameOver then
             restartGame()
-        elseif not player.isJumping then
-            player.isJumping = true
-            player.velocityY = jumpForce
         end
+        -- elseif not player.isJumping then
+        player.isJumping = true
+        player.velocityY = jumpForce
     end
 
     if key == "s" then
@@ -200,6 +260,7 @@ function restartGame()
     gameOver = false
     score = 0
     obstacles = {}
+    definitelynotfireballs = {}
     spawnTimer = 0
     gameSpeed = 300
     player.y = ground.y - player.height + 1
